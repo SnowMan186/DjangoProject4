@@ -15,5 +15,5 @@ urlpatterns = [
     path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/', include(router.urls)),
     path('api/auth/register/', RegisterView.as_view()),
-    path('api/auth/login/', obtain_auth_token),
+    path('api/auth/login/', obtain_auth_token, name='api_auth_token'),
 ]
