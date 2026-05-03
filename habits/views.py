@@ -4,8 +4,11 @@ from .models import Habit
 from .serializers import HabitSerializer
 from .permissions import IsOwnerOrReadOnly
 from .filters import HabitFilter
-from .tasks import create_periodic_reminder
 import logging
+import json
+import datetime
+import pytz
+from django_celery_beat.models import PeriodicTask, IntervalSchedule
 
 logger = logging.getLogger(__name__)
 
@@ -18,12 +21,8 @@ class HabitViewSet(viewsets.ModelViewSet):
     filterset_class = HabitFilter
 
     def get_queryset(self):
-        user = self.request.user
-        if self.action == 'list':
-            public_habits = Habit.objects.filter(is_public=True)
-            user_habits = Habit.objects.filter(user=user)
-            return (public_habits | user_habits).distinct()
-        return Habit.objects.filter(user=user)
+        """Возвращает привычки только текущего пользователя."""
+        return Habit.objects.filter(user=self.request.user)
 
     def perform_create(self, serializer):
         """
@@ -31,5 +30,30 @@ class HabitViewSet(viewsets.ModelViewSet):
         """
         habit = serializer.save(user=self.request.user)
 
-        # Вызываем асинхронную задачу Celery для создания напоминания
-        create_periodic_reminder.delay(habit.id)
+        schedule, created = IntervalSchedule.objects.get_or_create(
+            every=habit.periodicity,
+            period=IntervalSchedule.DAYS,
+        )
+
+        task_kwargs = json.dumps({
+            'chat_id': 'REPLACE_WITH_REAL_CHAT_ID',
+            'habit_id': habit.id
+        })
+
+        PeriodicTask.objects.create(
+            interval=schedule,
+            name=f'Reminder for habit {habit.id}',
+            task='habits.tasks.send_telegram_reminder',  # Убедитесь, что имя совпадает с декоратором @shared_task!
+            kwargs=task_kwargs,
+            start_time=datetime.datetime.now(pytz.utc) + datetime.timedelta(minutes=1),
+            enabled=True,
+        )
+
+class PublicHabitViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    API для просмотра публичных привычек других пользователей.
+    Доступно только аутентифицированным пользователям.
+    """
+    queryset = Habit.objects.filter(is_public=True)
+    serializer_class = HabitSerializer
+    permission_classes = [permissions.IsAuthenticated]

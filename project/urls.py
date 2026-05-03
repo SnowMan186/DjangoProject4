@@ -3,11 +3,12 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework.authtoken.views import obtain_auth_token
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from habits.views import HabitViewSet
+from habits.views import HabitViewSet, PublicHabitViewSet
 from .views import RegisterView
 
 router = DefaultRouter()
 router.register(r'habits', HabitViewSet, basename='habit')
+router.register(r'public-habits', PublicHabitViewSet, basename='public-habit')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

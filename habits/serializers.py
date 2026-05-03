@@ -8,5 +8,3 @@ class HabitSerializer(serializers.ModelSerializer):
         read_only_fields = ('user',)
 
 
-class ModelSerializer:
-    pass

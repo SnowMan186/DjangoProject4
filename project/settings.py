@@ -23,12 +23,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-6lw$d2*b_+rhtp(rvvypaf9*jc1u=*^(2#upgwb4sf@_os4lp_'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'unsafe-dev-only-change-me')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
 
 # Application definition
@@ -44,7 +44,9 @@ INSTALLED_APPS = [
     'corsheaders',
     'drf_spectacular',
     'habits.apps.HabitsConfig',
-    'telegram_bot.apps.TelegramBotConfig',
+    'rest_framework.authtoken',
+    'django_filters',
+    'django_celery_beat',
 ]
 
 MIDDLEWARE = [
@@ -124,11 +126,6 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "https://your-frontend-domain.com",
-]
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
